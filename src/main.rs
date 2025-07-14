@@ -1,3 +1,6 @@
+#![allow(dead_code)]
+
+mod container_manager;
 mod error;
 
 #[macro_use]
