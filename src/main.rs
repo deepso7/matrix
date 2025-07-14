@@ -1,7 +1,12 @@
 #![allow(dead_code)]
 
+use crate::handlers::containers::{
+    create_container, get_container, list_containers, restart_container, stop_container,
+};
+
 mod container_manager;
 mod error;
+mod handlers;
 
 #[macro_use]
 extern crate tracing;
@@ -29,13 +34,29 @@ fn main() {
                 rouille::Response::text("hello world")
             },
 
-            // (POST) (/) => {
-            //     let body: HWResponse = try_or_400!(rouille::input::json_input(request));
+            (POST) (/containers) => {
+                create_container()
+            },
 
-            //     println!("body {:#?}", body);
+            (GET) (/containers) => {
+                list_containers()
+            },
 
-            //     rouille::Response::json(&HWResponse { msg: String::from("hello world") })
-            // },
+            (GET) (/containers/{container_id: String}) => {
+                get_container(&container_id)
+            },
+
+            (DELETE) (/containers/{container_id: String}) => {
+                stop_container(&container_id)
+            },
+
+            (POST) (/containers/{container_id: String}/restart) => {
+                restart_container(&container_id)
+            },
+
+            (POST) (/containers/{container_id: String}/stop) => {
+                stop_container(&container_id)
+            },
 
             _ => rouille::Response::empty_404()
         )

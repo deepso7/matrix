@@ -484,6 +484,7 @@ name = "matrix"
 version = "0.1.0"
 dependencies = [
  "envy",
+ "once_cell",
  "rouille",
  "serde",
  "serde_json",
