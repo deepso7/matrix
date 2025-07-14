@@ -1,0 +1,14 @@
+type: workspace
+model: workspace
+id: wk_6A9nadCJyY
+createdAt: 2025-07-11T11:13:37.868065
+updatedAt: 2025-07-11T11:13:37.868065
+authentication: {}
+authenticationType: null
+description: ''
+headers: []
+name: matrix
+encryptionKeyChallenge: null
+settingValidateCertificates: true
+settingFollowRedirects: true
+settingRequestTimeout: 0
