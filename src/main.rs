@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+use std::time::Instant;
+
 use crate::handlers::containers::{
     create_container, get_container, list_containers, restart_container, stop_container,
 };
@@ -29,7 +31,14 @@ fn main() {
 
     // The `start_server` starts listening forever on the given address.
     rouille::start_server("localhost:8000", move |request| {
-        rouille::router!(request,
+        let start_time = Instant::now();
+        let method = request.method().to_string();
+        let url = request.url().to_string();
+        let remote_addr = request.remote_addr();
+
+        info!("→ {} {} from {}", method, url, remote_addr);
+
+        let response = rouille::router!(request,
             (GET) (/) => {
                 rouille::Response::text("hello world")
             },
@@ -59,6 +68,19 @@ fn main() {
             },
 
             _ => rouille::Response::empty_404()
-        )
+        );
+
+        let duration = start_time.elapsed();
+        let status_code = response.status_code;
+
+        info!(
+            "← {} {} {} - {}ms",
+            method,
+            url,
+            status_code,
+            duration.as_millis()
+        );
+
+        response
     });
 }
