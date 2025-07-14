@@ -55,3 +55,35 @@ log_info "Download complete!"
 log_info "Firecracker binary: ./firecracker"
 log_info "Jailer binary: ./jailer"
 log_info "Version: $latest"
+
+log_info "\n\nDownloading kernel and rootfs \n\n"
+
+# Download kernel and rootfs
+ARCH="$(uname -m)"
+release_url="https://github.com/firecracker-microvm/firecracker/releases"
+latest_version=$(basename $(curl -fsSLI -o /dev/null -w %{url_effective} ${release_url}/latest))
+CI_VERSION=${latest_version%.*}
+
+# Download kernel
+latest_kernel_key=$(curl -s "http://spec.ccfc.min.s3.amazonaws.com/?prefix=firecracker-ci/$CI_VERSION/$ARCH/vmlinux-&list-type=2" \
+    | grep -oP "(?<=<Key>)(firecracker-ci/$CI_VERSION/$ARCH/vmlinux-[0-9]+\.[0-9]+\.[0-9]{1,3})(?=</Key>)" \
+    | sort -V | tail -1)
+
+wget "https://s3.amazonaws.com/spec.ccfc.min/${latest_kernel_key}"
+
+# Download rootfs  
+latest_ubuntu_key=$(curl -s "http://spec.ccfc.min.s3.amazonaws.com/?prefix=firecracker-ci/$CI_VERSION/$ARCH/ubuntu-&list-type=2" \
+    | grep -oP "(?<=<Key>)(firecracker-ci/$CI_VERSION/$ARCH/ubuntu-[0-9]+\.[0-9]+\.squashfs)(?=</Key>)" \
+    | sort -V | tail -1)
+
+ubuntu_version=$(basename $latest_ubuntu_key .squashfs | grep -oE '[0-9]+\.[0-9]+')
+wget -O "ubuntu-$ubuntu_version.squashfs.upstream" "https://s3.amazonaws.com/spec.ccfc.min/$latest_ubuntu_key"
+
+# Convert to ext4
+unsquashfs "ubuntu-$ubuntu_version.squashfs.upstream"
+truncate -s 400M "ubuntu-$ubuntu_version.ext4"
+sudo mkfs.ext4 -d squashfs-root -F "ubuntu-$ubuntu_version.ext4"
+
+log_info "Downloaded:"
+log_info "Kernel: $(ls vmlinux-* | tail -1)"
+log_info "Rootfs: ubuntu-$ubuntu_version.ext4"
