@@ -2,7 +2,7 @@ type: http_request
 model: http_request
 id: rq_y5yyc4D5cD
 createdAt: 2025-07-11T11:13:41.778042
-updatedAt: 2025-07-12T09:28:26.460389
+updatedAt: 2025-07-14T12:55:00.721429
 workspaceId: wk_6A9nadCJyY
 folderId: null
 authentication: {}
@@ -19,7 +19,7 @@ headers:
   name: Content-Type
   value: application/json
   id: a7yn94ZfTi
-method: POST
+method: GET
 name: ''
 sortPriority: -1752232421775.0
 url: http://localhost:8000/
