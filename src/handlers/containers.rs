@@ -8,7 +8,7 @@ static MANAGER: Lazy<ContainerManager> = Lazy::new(|| ContainerManager::new());
 pub fn create_container() -> Response {
     match MANAGER.create_container(ContainerConfig {
         vcpu_count: 1,
-        mem_size_mib: 128,
+        mem_size_mib: 512,
         kernel_image_path: String::from("./vmlinux"),
         rootfs_path: String::from("./rootfs.ext4"),
         boot_args: Some(String::from("console=ttyS0 reboot=k panic=1 pci=off")),
