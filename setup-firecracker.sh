@@ -56,7 +56,7 @@ log_info "Firecracker binary: ./firecracker"
 log_info "Jailer binary: ./jailer"
 log_info "Version: $latest"
 
-log_info "\n\nDownloading kernel and rootfs \n\n"
+log_info "Downloading kernel and rootfs \n\n"
 
 # Download kernel and rootfs
 ARCH="$(uname -m)"

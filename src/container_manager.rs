@@ -97,12 +97,17 @@ impl ContainerManager {
         let guest_ip = {
             let mut octet = self.next_ip_octet.lock().unwrap();
             let ip = format!("172.16.0.{}", *octet);
+
             *octet += 1;
+
             if *octet > 254 {
                 *octet = 2; // Wrap around
             }
+
             ip
         };
+
+        info!("container ip: {}", guest_ip);
 
         let container_info = ContainerInfo {
             id: container_id.clone(),
@@ -114,6 +119,8 @@ impl ContainerManager {
 
         // Start Firecracker process
         let process = self.start_firecracker_process(&socket_path)?;
+
+        info!("firecracker process started");
 
         let container_instance = ContainerInstance {
             info: container_info,
@@ -129,6 +136,7 @@ impl ContainerManager {
         // Configure container in background
         let manager = self.clone();
         let container_id_clone = container_id.clone();
+
         thread::spawn(move || {
             if let Err(e) = manager.configure_container(&container_id_clone) {
                 error!(
@@ -182,6 +190,7 @@ impl ContainerManager {
                     .ok_or_else(|| ManagerError::ContainerNotFound {
                         id: container_id.to_string(),
                     })?;
+
             (
                 container.info.socket_path.clone(),
                 container.info.config.clone(),
