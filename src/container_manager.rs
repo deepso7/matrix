@@ -368,7 +368,14 @@ impl ContainerManager {
         };
 
         let request = format!(
-            "{} {} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+            "{} {} 
+             HTTP/1.1\r\n\
+             Host: localhost\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {}\r\n\r\n\
+             Connection: close\r\n\
+             \r\n\
+             {}",
             method,
             path,
             body_str.len(),
@@ -381,6 +388,7 @@ impl ContainerManager {
 
         // Read response
         let mut response = String::new();
+
         stream
             .read_to_string(&mut response)
             .map_err(|e| ManagerError::ProcessError(format!("Failed to read response: {}", e)))?;
