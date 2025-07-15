@@ -355,6 +355,11 @@ impl ContainerManager {
         use std::io::{Read, Write};
         use std::os::unix::net::UnixStream;
 
+        info!(
+            "making api call to {}, method: {}, path: {}, body: {:#?}",
+            socket_path, method, path, body
+        );
+
         let mut stream = UnixStream::connect(socket_path).map_err(|e| {
             ManagerError::ProcessError(format!("Failed to connect to socket: {}", e))
         })?;
@@ -392,6 +397,8 @@ impl ContainerManager {
         stream
             .read_to_string(&mut response)
             .map_err(|e| ManagerError::ProcessError(format!("Failed to read response: {}", e)))?;
+
+        info!("response: {}", response);
 
         // Simple status code check
         if !response.contains("HTTP/1.1 2") {
