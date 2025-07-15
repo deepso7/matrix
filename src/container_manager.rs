@@ -377,7 +377,6 @@ impl ContainerManager {
             Host: localhost\r\n\
             Content-Type: application/json\r\n\
             Content-Length: {}\r\n\r\n\
-            Connection: close\r\n\
             \r\n\
             {}",
             method,
