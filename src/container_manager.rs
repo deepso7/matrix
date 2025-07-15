@@ -376,9 +376,9 @@ impl ContainerManager {
             "{} {} HTTP/1.1\r\n\
             Host: localhost\r\n\
             Content-Type: application/json\r\n\
-            Content-Length: {}\r\n\r\n\
+            Content-Length: {}\r\n\
             \r\n\
-            \"{}\"",
+            {}",
             method,
             path,
             body_str.len(),
