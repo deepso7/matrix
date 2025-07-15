@@ -11,7 +11,7 @@ pub fn create_container() -> Response {
         mem_size_mib: 128,
         kernel_image_path: String::from("./vmlinux"),
         rootfs_path: String::from("./rootfs.ext4"),
-        boot_args: None,
+        boot_args: Some(String::from("console=ttyS0 reboot=k panic=1 pci=off")),
     }) {
         Ok(container_id) => Response::json(&serde_json::json!({
             "container_id": container_id,

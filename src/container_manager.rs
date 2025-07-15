@@ -230,6 +230,8 @@ impl ContainerManager {
 
         self.make_api_request(&socket_path, "PUT", "/machine-config", Some(machine_config))?;
 
+        info!("added machine config.....");
+
         // Configure boot source
         let boot_args = config
             .boot_args
@@ -241,6 +243,8 @@ impl ContainerManager {
 
         self.make_api_request(&socket_path, "PUT", "/boot-source", Some(boot_source))?;
 
+        info!("added boot source.....");
+
         // Configure root drive
         let drive_config = serde_json::json!({
             "drive_id": "rootfs",
@@ -251,12 +255,16 @@ impl ContainerManager {
 
         self.make_api_request(&socket_path, "PUT", "/drives/rootfs", Some(drive_config))?;
 
+        info!("added rootfs.....");
+
         // Setup network interface
         self.setup_network(&guest_ip)?;
 
+        info!("setupped network.....");
+
         // Configure network interface
         let network_config = serde_json::json!({
-            "iface_id": "eth0",
+            "iface_id": "net1",
             "guest_mac": self.generate_mac_from_ip(&guest_ip),
             "host_dev_name": format!("tap-{}", &container_id[..8])
         });
@@ -264,9 +272,11 @@ impl ContainerManager {
         self.make_api_request(
             &socket_path,
             "PUT",
-            "/network-interfaces/eth0",
+            "/network-interfaces/net1",
             Some(network_config),
         )?;
+
+        info!("added network interface configured.....");
 
         // Start the container
         let start_action = serde_json::json!({
@@ -274,6 +284,8 @@ impl ContainerManager {
         });
 
         self.make_api_request(&socket_path, "PUT", "/actions", Some(start_action))?;
+
+        info!("started instance.....");
 
         // Update status
         self.set_container_status(container_id, ContainerStatus::Running);
