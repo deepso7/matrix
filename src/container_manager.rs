@@ -373,14 +373,13 @@ impl ContainerManager {
         };
 
         let request = format!(
-            "{} {} 
-             HTTP/1.1\r\n\
-             Host: localhost\r\n\
-             Content-Type: application/json\r\n\
-             Content-Length: {}\r\n\r\n\
-             Connection: close\r\n\
-             \r\n\
-             {}",
+            "{} {} HTTP/1.1\r\n\
+            Host: localhost\r\n\
+            Content-Type: application/json\r\n\
+            Content-Length: {}\r\n\r\n\
+            Connection: close\r\n\
+            \r\n\
+            {}",
             method,
             path,
             body_str.len(),
@@ -392,6 +391,10 @@ impl ContainerManager {
         stream
             .write_all(request.as_bytes())
             .map_err(|e| ManagerError::ProcessError(format!("Failed to write request: {}", e)))?;
+
+        stream
+            .flush()
+            .map_err(|e| ManagerError::ProcessError(format!("Failed to flush request: {}", e)))?;
 
         // Read response
         let mut response = String::new();
