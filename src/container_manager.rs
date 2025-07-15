@@ -1,6 +1,7 @@
 use std::{
     collections::HashMap,
     fs,
+    io::{BufRead, BufReader},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
     thread,
@@ -157,7 +158,7 @@ impl ContainerManager {
         // Remove existing socket
         let _ = fs::remove_file(socket_path);
 
-        let child = Command::new("./firecracker")
+        let mut child = Command::new("./firecracker")
             .arg("--api-sock")
             .arg(socket_path)
             .stdout(Stdio::piped())
@@ -166,6 +167,29 @@ impl ContainerManager {
             .map_err(|e| {
                 ManagerError::ProcessError(format!("Failed to start firecracker: {}", e))
             })?;
+
+        let stdout = child.stdout.take().unwrap();
+        let stderr = child.stderr.take().unwrap();
+
+        // Spawn thread for stdout
+        thread::spawn(move || {
+            let reader = BufReader::new(stdout);
+            for line in reader.lines() {
+                if let Ok(line) = line {
+                    info!("FIRECRACKER STDOUT: {}", line);
+                }
+            }
+        });
+
+        // Spawn thread for stderr
+        thread::spawn(move || {
+            let reader = BufReader::new(stderr);
+            for line in reader.lines() {
+                if let Ok(line) = line {
+                    error!("FIRECRACKER STDERR: {}", line);
+                }
+            }
+        });
 
         // Wait for socket to be created
         for _ in 0..50 {
