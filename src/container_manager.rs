@@ -228,6 +228,8 @@ impl ContainerManager {
             "mem_size_mib": config.mem_size_mib
         });
 
+        info!("creating machine config.....");
+
         self.make_api_request(&socket_path, "PUT", "/machine-config", Some(machine_config))?;
 
         info!("added machine config.....");
