@@ -378,7 +378,7 @@ impl ContainerManager {
             Content-Type: application/json\r\n\
             Content-Length: {}\r\n\r\n\
             \r\n\
-            {}",
+            \"{}\"",
             method,
             path,
             body_str.len(),
