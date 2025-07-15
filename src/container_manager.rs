@@ -387,6 +387,8 @@ impl ContainerManager {
             body_str
         );
 
+        info!("request: {}", request);
+
         stream
             .write_all(request.as_bytes())
             .map_err(|e| ManagerError::ProcessError(format!("Failed to write request: {}", e)))?;
