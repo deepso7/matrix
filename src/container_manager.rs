@@ -392,9 +392,13 @@ impl ContainerManager {
             .write_all(request.as_bytes())
             .map_err(|e| ManagerError::ProcessError(format!("Failed to write request: {}", e)))?;
 
+        info!("lol1");
+
         stream
             .flush()
             .map_err(|e| ManagerError::ProcessError(format!("Failed to flush request: {}", e)))?;
+
+        info!("lol2");
 
         // Read response
         let mut response = String::new();
