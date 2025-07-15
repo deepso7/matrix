@@ -160,8 +160,8 @@ impl ContainerManager {
         let child = Command::new("./firecracker")
             .arg("--api-sock")
             .arg(socket_path)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| {
                 ManagerError::ProcessError(format!("Failed to start firecracker: {}", e))
