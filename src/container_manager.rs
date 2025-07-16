@@ -392,29 +392,22 @@ impl ContainerManager {
             .write_all(request.as_bytes())
             .map_err(|e| ManagerError::ProcessError(format!("Failed to write request: {}", e)))?;
 
-        info!("lol1");
-
         stream
             .flush()
             .map_err(|e| ManagerError::ProcessError(format!("Failed to flush request: {}", e)))?;
 
-        info!("lol2");
+        let mut reader = BufReader::new(&mut stream);
 
-        // Read response
-        let mut response = String::new();
+        // 1. Read the status line to check the response code.
+        let mut status_line = String::new();
+        reader
+            .read_line(&mut status_line)
+            .map_err(|e| ManagerError::ApiError(format!("api reader failed: {}", e)))?;
 
-        stream
-            .read_to_string(&mut response)
-            .map_err(|e| ManagerError::ProcessError(format!("Failed to read response: {}", e)))?;
+        info!("status line: {}", status_line);
 
-        info!("response: {}", response);
-
-        // Simple status code check
-        if !response.contains("HTTP/1.1 2") {
-            return Err(ManagerError::ApiError(format!(
-                "API request failed: {}",
-                response.lines().next().unwrap_or("Unknown error")
-            )));
+        if status_line.contains("204 No Content") {
+            return Ok(());
         }
 
         Ok(())
