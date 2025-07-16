@@ -386,8 +386,6 @@ impl ContainerManager {
             body_str
         );
 
-        info!("request: {}", request);
-
         stream
             .write_all(request.as_bytes())
             .map_err(|e| ManagerError::ProcessError(format!("Failed to write request: {}", e)))?;
@@ -403,8 +401,6 @@ impl ContainerManager {
         reader
             .read_line(&mut status_line)
             .map_err(|e| ManagerError::ApiError(format!("api reader failed: {}", e)))?;
-
-        info!("status line: {}", status_line);
 
         if !status_line.contains("HTTP/1.1 2") {
             return Err(ManagerError::ApiError(format!(
