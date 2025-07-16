@@ -352,7 +352,7 @@ impl ContainerManager {
         path: &str,
         body: Option<serde_json::Value>,
     ) -> Result<()> {
-        use std::io::{Read, Write};
+        use std::io::Write;
         use std::os::unix::net::UnixStream;
 
         info!(
@@ -406,8 +406,11 @@ impl ContainerManager {
 
         info!("status line: {}", status_line);
 
-        if status_line.contains("204 No Content") {
-            return Ok(());
+        if !status_line.contains("HTTP/1.1 2") {
+            return Err(ManagerError::ApiError(format!(
+                "API request failed: {}",
+                status_line
+            )));
         }
 
         Ok(())
