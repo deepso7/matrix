@@ -1,6 +1,10 @@
-mod ch_servie;
+mod ch_service;
+mod tap_manager;
 
-use std::io::{BufRead, BufReader};
+use std::{
+    io::{BufRead, BufReader},
+    process::Child,
+};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -38,6 +42,21 @@ pub enum ContainerStatus {
     Paused,
     Stopped,
     Error(String),
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ContainerInfo {
+    pub id: String,
+    pub status: ContainerStatus,
+    pub socket_path: String,
+    pub config: ContainerConfig,
+    pub guest_ip: Option<String>,
+}
+
+#[derive(Debug)]
+pub struct ContainerInstance {
+    pub info: ContainerInfo,
+    pub process: Option<Child>,
 }
 
 fn unix_socket_api_request(

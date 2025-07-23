@@ -12,4 +12,5 @@ serde_json = "1.0.140"
 thiserror = "2.0.12"
 tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
+tun = "0.8.3"
 uuid = { version = "1.17.0", features = ["v4"] }
