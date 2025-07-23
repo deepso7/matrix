@@ -1,7 +1,7 @@
 use once_cell::sync::Lazy;
 use rouille::Response;
 
-use crate::container_manager::{ContainerConfig, ContainerManager};
+use crate::fc_manager::{ContainerConfig, ContainerManager};
 
 static MANAGER: Lazy<ContainerManager> = Lazy::new(|| ContainerManager::new());
 

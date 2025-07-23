@@ -2,13 +2,13 @@
 
 use std::time::Instant;
 
-use crate::handlers::containers::{
-    create_container, get_container, list_containers, restart_container, stop_container,
-};
+use crate::handlers::fc;
 
-mod container_manager;
+mod ch_manager;
 mod error;
+mod fc_manager;
 mod handlers;
+mod service;
 
 #[macro_use]
 extern crate tracing;
@@ -43,29 +43,48 @@ fn main() {
                 rouille::Response::text("hello world")
             },
 
-            (POST) (/containers) => {
-                create_container()
+            /* #region firecracker apis */
+            (POST) (/fc/containers) => {
+                fc::create_container()
             },
+            (GET) (/fc/containers) => {
+                fc::list_containers()
+            },
+            (GET) (/fc/containers/{container_id: String}) => {
+                fc::get_container(&container_id)
+            },
+            (DELETE) (/fc/containers/{container_id: String}) => {
+                fc::stop_container(&container_id)
+            },
+            (POST) (/fc/containers/{container_id: String}/restart) => {
+                fc::restart_container(&container_id)
+            },
+            (POST) (/fc/containers/{container_id: String}/stop) => {
+                fc::stop_container(&container_id)
+            },
+            /* #endregion */
 
-            (GET) (/containers) => {
-                list_containers()
+            /* #region cloud hypervisor apis */
+            (POST) (/ch/containers) => {
+                fc::create_container()
             },
+            (GET) (/ch/containers) => {
+                fc::list_containers()
+            },
+            (GET) (/ch/containers/{container_id: String}) => {
+                fc::get_container(&container_id)
+            },
+            (DELETE) (/ch/containers/{container_id: String}) => {
+                fc::stop_container(&container_id)
+            },
+            (POST) (/ch/containers/{container_id: String}/restart) => {
+                fc::restart_container(&container_id)
+            },
+            (POST) (/ch/containers/{container_id: String}/stop) => {
+                fc::stop_container(&container_id)
+            },
+            /* #endregion */
 
-            (GET) (/containers/{container_id: String}) => {
-                get_container(&container_id)
-            },
-
-            (DELETE) (/containers/{container_id: String}) => {
-                stop_container(&container_id)
-            },
-
-            (POST) (/containers/{container_id: String}/restart) => {
-                restart_container(&container_id)
-            },
-
-            (POST) (/containers/{container_id: String}/stop) => {
-                stop_container(&container_id)
-            },
 
             _ => rouille::Response::empty_404()
         );

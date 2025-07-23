@@ -1,0 +1,103 @@
+mod ch_servie;
+
+use std::io::{BufRead, BufReader};
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+enum Error {
+    #[error("Container not found: {id}")]
+    ContainerNotFound { id: String },
+    #[error("Container already exists: {id}")]
+    ContainerAlreadyExists { id: String },
+    #[error("Process error: {0}")]
+    ProcessError(String),
+    #[error("API request failed: {0}")]
+    ApiError(String),
+}
+
+type Result<T> = std::result::Result<T, Error>;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContainerConfig {
+    pub vcpu_count: u32,
+    pub mem_size_mib: u32,
+    pub kernel_image_path: String,
+    pub rootfs_path: String,
+    pub boot_args: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub enum ContainerStatus {
+    Creating,
+    Booting,
+    Running,
+    Resuming,
+    Stopping,
+    Paused,
+    Stopped,
+    Error(String),
+}
+
+fn unix_socket_api_request(
+    socket_path: &str,
+    method: &str,
+    path: &str,
+    body: Option<serde_json::Value>,
+) -> Result<()> {
+    use std::io::Write;
+    use std::os::unix::net::UnixStream;
+
+    info!(
+        "making api call to {}, method: {}, path: {}, body: {:#?}",
+        socket_path, method, path, body
+    );
+
+    let mut stream = UnixStream::connect(socket_path)
+        .map_err(|e| Error::ProcessError(format!("Failed to connect to socket: {}", e)))?;
+
+    let body_str = body
+        .map(|json_body| serde_json::to_string(&json_body))
+        .unwrap_or(Ok(String::new()))
+        .map_err(|e| Error::ProcessError(format!("Failed to parse body: {}", e)))?;
+
+    let request = format!(
+        "{} {} HTTP/1.1\r\n\
+            Host: localhost\r\n\
+            Content-Type: application/json\r\n\
+            Content-Length: {}\r\n\
+            Connection: close\r\n\
+            \r\n\
+            {}",
+        method,
+        path,
+        body_str.len(),
+        body_str
+    );
+
+    stream
+        .write_all(request.as_bytes())
+        .map_err(|e| Error::ProcessError(format!("Failed to write request: {}", e)))?;
+
+    stream
+        .flush()
+        .map_err(|e| Error::ProcessError(format!("Failed to flush request: {}", e)))?;
+
+    let mut reader = BufReader::new(&mut stream);
+
+    // 1. Read the status line to check the response code.
+    let mut status_line = String::new();
+    reader
+        .read_line(&mut status_line)
+        .map_err(|e| Error::ApiError(format!("api reader failed: {}", e)))?;
+
+    if !status_line.contains("HTTP/1.1 2") {
+        return Err(Error::ApiError(format!(
+            "API request failed: {}",
+            status_line
+        )));
+    }
+
+    Ok(())
+}
