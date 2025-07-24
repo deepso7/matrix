@@ -16,7 +16,7 @@ use crate::service::{
     tap_manager::TapManager, unix_socket_api_request,
 };
 
-struct ChService {
+pub struct ChService {
     containers: Arc<Mutex<HashMap<String, ContainerInstance>>>,
     tap_manager: Arc<TapManager>,
 }
@@ -113,7 +113,7 @@ impl ChService {
             );
 
             match create_call {
-                Ok(()) => service.set_container_status(&container_name, ContainerStatus::Booting),
+                Ok(_) => service.set_container_status(&container_name, ContainerStatus::Booting),
                 Err(e) => service
                     .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
             }
@@ -123,7 +123,7 @@ impl ChService {
             let boot_call = unix_socket_api_request(&socket_path, "PUT", "/api/v1/vm.boot", None);
 
             match boot_call {
-                Ok(()) => service.set_container_status(&container_name, ContainerStatus::Running),
+                Ok(_) => service.set_container_status(&container_name, ContainerStatus::Running),
                 Err(e) => service
                     .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
             }
@@ -139,6 +139,9 @@ impl ChService {
             .ok_or_else(|| Error::ContainerNotFound {
                 id: container_id.to_string(),
             })?;
+
+        // let container_info = unix_socket_api_request(socket_path, method, path, body);
+
         Ok(container.info.clone())
     }
 
@@ -171,6 +174,10 @@ impl ChService {
                 id: container_id.to_string(),
             })
         }
+    }
+
+    pub fn restart_container(&self, _: &str) -> Result<()> {
+        todo!()
     }
 
     fn start_ch_process(&self, socket_path: &str) -> Result<Child> {

@@ -1,4 +1,4 @@
-mod ch_service;
+pub mod ch_service;
 mod tap_manager;
 
 use std::{
@@ -12,7 +12,7 @@ use thiserror::Error;
 use crate::service::tap_manager::VmNetworkConfig;
 
 #[derive(Error, Debug)]
-enum Error {
+pub enum Error {
     #[error("Container not found: {id}")]
     ContainerNotFound { id: String },
     #[error("Container already exists: {id}")]
@@ -68,7 +68,7 @@ fn unix_socket_api_request(
     method: &str,
     path: &str,
     body: Option<serde_json::Value>,
-) -> Result<()> {
+) -> Result<Option<String>> {
     use std::io::Write;
     use std::os::unix::net::UnixStream;
 
@@ -115,6 +115,24 @@ fn unix_socket_api_request(
         .read_line(&mut status_line)
         .map_err(|e| Error::ApiError(format!("api reader failed: {}", e)))?;
 
+    if status_line.contains("HTTP/1.1 204") {
+        return Ok(None);
+    }
+
+    loop {
+        let mut line = String::new();
+        reader
+            .read_line(&mut line)
+            .map_err(|e| Error::ApiError(format!("Failed to read header: {}", e)))?;
+
+        // Empty line indicates end of headers
+        if line.trim().is_empty() {
+            break;
+        }
+
+        info!("READ LINE RESP: {}", line);
+    }
+
     if !status_line.contains("HTTP/1.1 2") {
         return Err(Error::ApiError(format!(
             "API request failed: {}",
@@ -122,5 +140,5 @@ fn unix_socket_api_request(
         )));
     }
 
-    Ok(())
+    Ok(Some(String::from("hi")))
 }
