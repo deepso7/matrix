@@ -16,8 +16,9 @@ log_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
-if [[ "$EUID" -nq 0 ]]; then
+if [ "$EUID" != 0 ]; then
   log_error "Plese run this file with sudo"
+  exit 1
 fi
 
 
