@@ -42,8 +42,10 @@ latest=$(basename $(curl -fsSLI -o /dev/null -w %{url_effective} ${release_url}/
 if [ $ARCH = "x86_64" ]
 then
   wget ${release_url}/download/${latest}/cloud-hypervisor-static
+  mv cloud-hypervisor-static cloud-hypervisor
 else
   wget ${release_url}/download/${latest}/cloud-hypervisor-static-${ARCH}
+  mv cloud-hypervisor-static-${ARCH} cloud-hypervisor
 fi
 
 sudo setcap cap_net_admin+ep ./cloud-hypervisor
