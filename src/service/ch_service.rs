@@ -9,7 +9,7 @@ use std::{
 };
 
 use cloud_hypervisor_client::models;
-use uuid::Uuid;
+use rand::distr::{Alphanumeric, SampleString};
 
 use crate::service::{
     ContainerConfig, ContainerInfo, ContainerInstance, ContainerStatus, Error, Result,
@@ -39,7 +39,7 @@ impl ChService {
     }
 
     pub fn create_container(&self, config: ContainerConfig) -> Result<String> {
-        let container_name = format!("ch-{}", Uuid::new_v4().to_string());
+        let container_name = format!("ch-{}", Alphanumeric.sample_string(&mut rand::rng(), 6));
         let socket_path = format!("/tmp/{}.socket", container_name);
 
         // Check if container already exists
@@ -55,7 +55,7 @@ impl ChService {
         let network_config = self
             .tap_manager
             .create_tap_for_vm(&container_name)
-            .map_err(|e| Error::TapError(format!("failed to create tap device, {}", e)))?;
+            .map_err(|e| Error::TapError(e.to_string()))?;
 
         let container_info = ContainerInfo {
             id: container_name.clone(),
@@ -193,7 +193,7 @@ impl ChService {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| Error::ProcessError(format!("Failed to start firecracker: {}", e)))?;
+            .map_err(|e| Error::ProcessError(format!("Failed to start cloudhypervisor: {}", e)))?;
 
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();

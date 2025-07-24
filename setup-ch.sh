@@ -48,6 +48,7 @@ else
   mv cloud-hypervisor-static-${ARCH} cloud-hypervisor
 fi
 
+chmod +x ./cloud-hypervisor
 sudo setcap cap_net_admin+ep ./cloud-hypervisor
 
 log_info "Downloading ubuntu img..."

@@ -4,7 +4,6 @@ use std::time::Instant;
 
 use crate::handlers::{ch, fc};
 
-mod ch_manager;
 mod error;
 mod fc_manager;
 mod handlers;
