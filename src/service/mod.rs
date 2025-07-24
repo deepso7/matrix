@@ -119,6 +119,8 @@ fn unix_socket_api_request(
         return Ok(None);
     }
 
+    info!("STATUS LINE: {}", status_line);
+
     loop {
         let mut line = String::new();
         reader
