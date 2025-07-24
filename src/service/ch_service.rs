@@ -76,6 +76,7 @@ impl ChService {
         }
 
         let service = self.clone();
+        let name = container_name.clone();
 
         thread::spawn(move || {
             let create_payload = models::VmConfig {
@@ -116,9 +117,60 @@ impl ChService {
                 Err(e) => service
                     .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
             }
+
+            thread::sleep(Duration::from_millis(200));
+
+            let boot_call = unix_socket_api_request(&socket_path, "PUT", "/api/v1/vm.boot", None);
+
+            match boot_call {
+                Ok(()) => service.set_container_status(&container_name, ContainerStatus::Running),
+                Err(e) => service
+                    .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
+            }
         });
 
-        todo!()
+        Ok(name)
+    }
+
+    pub fn get_container(&self, container_id: &str) -> Result<ContainerInfo> {
+        let containers = self.containers.lock().unwrap();
+        let container = containers
+            .get(container_id)
+            .ok_or_else(|| Error::ContainerNotFound {
+                id: container_id.to_string(),
+            })?;
+        Ok(container.info.clone())
+    }
+
+    pub fn list_containers(&self) -> Vec<ContainerInfo> {
+        let containers = self.containers.lock().unwrap();
+        containers
+            .values()
+            .map(|container| container.info.clone())
+            .collect()
+    }
+
+    pub fn stop_container(&self, container_id: &str) -> Result<()> {
+        let mut containers = self.containers.lock().unwrap();
+        if let Some(mut container) = containers.remove(container_id) {
+            container.info.status = ContainerStatus::Stopping;
+
+            // Kill the process
+            if let Some(mut process) = container.process.take() {
+                let _ = process.kill();
+                let _ = process.wait();
+            }
+
+            // Clean up socket
+            let _ = fs::remove_file(&container.info.socket_path);
+
+            container.info.status = ContainerStatus::Stopped;
+            Ok(())
+        } else {
+            Err(Error::ContainerNotFound {
+                id: container_id.to_string(),
+            })
+        }
     }
 
     fn start_ch_process(&self, socket_path: &str) -> Result<Child> {
