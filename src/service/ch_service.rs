@@ -8,20 +8,33 @@ use std::{
     time::Duration,
 };
 
+use cloud_hypervisor_client::models;
 use uuid::Uuid;
 
-use crate::service::{ContainerConfig, ContainerInstance, Error, Result, tap_manager::TapManager};
+use crate::service::{
+    ContainerConfig, ContainerInfo, ContainerInstance, ContainerStatus, Error, Result,
+    tap_manager::TapManager, unix_socket_api_request,
+};
 
 struct ChService {
     containers: Arc<Mutex<HashMap<String, ContainerInstance>>>,
-    tap_manager: TapManager,
+    tap_manager: Arc<TapManager>,
+}
+
+impl Clone for ChService {
+    fn clone(&self) -> Self {
+        Self {
+            containers: Arc::clone(&self.containers),
+            tap_manager: Arc::clone(&self.tap_manager),
+        }
+    }
 }
 
 impl ChService {
     pub fn new() -> Self {
         Self {
             containers: Arc::new(Mutex::new(HashMap::new())),
-            tap_manager: TapManager::new([172, 16, 0, 0], [255, 255, 255, 0]),
+            tap_manager: Arc::new(TapManager::new([172, 16, 0, 0], [255, 255, 255, 0])),
         }
     }
 
@@ -37,7 +50,73 @@ impl ChService {
             }
         }
 
-        let process = self.start_ch_process(&socket_path);
+        let process = self.start_ch_process(&socket_path)?;
+
+        let network_config = self
+            .tap_manager
+            .create_tap_for_vm(&container_name)
+            .map_err(|e| Error::TapError(format!("failed to create tap device, {}", e)))?;
+
+        let container_info = ContainerInfo {
+            id: container_name.clone(),
+            config: config.clone(),
+            socket_path: socket_path.clone(),
+            status: ContainerStatus::Creating,
+            network_config: network_config.clone(),
+        };
+
+        let container_instance = ContainerInstance {
+            info: container_info,
+            process: Some(process),
+        };
+
+        {
+            let mut containers = self.containers.lock().unwrap();
+            containers.insert(container_name.clone(), container_instance);
+        }
+
+        let service = self.clone();
+
+        thread::spawn(move || {
+            let create_payload = models::VmConfig {
+                cpus: Some(models::CpusConfig {
+                    boot_vcpus: config.vcpu_count,
+                    max_vcpus: config.vcpu_count,
+                    ..Default::default()
+                }),
+                payload: models::PayloadConfig {
+                    kernel: Some(String::from("")), // TODO: add valid path
+                    cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
+                    ..Default::default()
+                },
+                net: Some(vec![models::NetConfig {
+                    ip: Some(network_config.guest_ip.to_string()),
+                    mac: Some(network_config.mac_address),
+                    tap: Some(network_config.tap_name),
+                    mask: Some("255.255.255.252".to_string()),
+                    ..Default::default()
+                }]),
+                memory: Some(models::MemoryConfig {
+                    size: config.mem_size_mib,
+                    ..Default::default()
+                }),
+
+                ..Default::default()
+            };
+
+            let create_call = unix_socket_api_request(
+                &socket_path,
+                "PUT",
+                "/api/v1/vm.create",
+                Some(serde_json::to_value(create_payload).unwrap()),
+            );
+
+            match create_call {
+                Ok(()) => service.set_container_status(&container_name, ContainerStatus::Booting),
+                Err(e) => service
+                    .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
+            }
+        });
 
         todo!()
     }
@@ -88,5 +167,13 @@ impl ChService {
         Err(Error::ProcessError(
             "Socket not created in time".to_string(),
         ))
+    }
+
+    fn set_container_status(&self, container_name: &str, status: ContainerStatus) {
+        let mut containers = self.containers.lock().unwrap();
+
+        if let Some(container) = containers.get_mut(container_name) {
+            container.info.status = status;
+        }
     }
 }

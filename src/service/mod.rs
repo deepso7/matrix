@@ -9,6 +9,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::service::tap_manager::VmNetworkConfig;
+
 #[derive(Error, Debug)]
 enum Error {
     #[error("Container not found: {id}")]
@@ -19,17 +21,28 @@ enum Error {
     ProcessError(String),
     #[error("API request failed: {0}")]
     ApiError(String),
+    #[error("cannont create tap device: {0}")]
+    TapError(String),
 }
 
 type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContainerConfig {
-    pub vcpu_count: u32,
-    pub mem_size_mib: u32,
+    pub vcpu_count: i32,
+    pub mem_size_mib: i64,
     pub kernel_image_path: String,
     pub rootfs_path: String,
     pub boot_args: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ContainerInfo {
+    pub id: String,
+    pub status: ContainerStatus,
+    pub socket_path: String,
+    pub config: ContainerConfig,
+    pub network_config: VmNetworkConfig,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -42,15 +55,6 @@ pub enum ContainerStatus {
     Paused,
     Stopped,
     Error(String),
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ContainerInfo {
-    pub id: String,
-    pub status: ContainerStatus,
-    pub socket_path: String,
-    pub config: ContainerConfig,
-    pub guest_ip: Option<String>,
 }
 
 #[derive(Debug)]

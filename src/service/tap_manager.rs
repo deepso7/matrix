@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     net::Ipv4Addr,
@@ -5,7 +6,7 @@ use std::{
 };
 use tun::{Configuration, Device};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VmNetworkConfig {
     pub vm_id: String,
     pub tap_name: String,
