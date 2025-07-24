@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use crate::handlers::fc;
+use crate::handlers::{ch, fc};
 
 mod ch_manager;
 mod error;
@@ -66,22 +66,22 @@ fn main() {
 
             /* #region cloud hypervisor apis */
             (POST) (/ch/containers) => {
-                fc::create_container()
+                ch::create_container()
             },
             (GET) (/ch/containers) => {
-                fc::list_containers()
+                ch::list_containers()
             },
             (GET) (/ch/containers/{container_id: String}) => {
-                fc::get_container(&container_id)
+                ch::get_container(&container_id)
             },
             (DELETE) (/ch/containers/{container_id: String}) => {
-                fc::stop_container(&container_id)
+                ch::stop_container(&container_id)
             },
             (POST) (/ch/containers/{container_id: String}/restart) => {
-                fc::restart_container(&container_id)
+                ch::restart_container(&container_id)
             },
             (POST) (/ch/containers/{container_id: String}/stop) => {
-                fc::stop_container(&container_id)
+                ch::stop_container(&container_id)
             },
             /* #endregion */
 
