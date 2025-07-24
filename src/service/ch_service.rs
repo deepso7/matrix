@@ -40,6 +40,9 @@ impl ChService {
 
     pub fn create_container(&self, config: ContainerConfig) -> Result<String> {
         let container_name = format!("ch-{}", Alphanumeric.sample_string(&mut rand::rng(), 6));
+
+        info!("container name: {}", container_name);
+
         let socket_path = format!("/tmp/{}.socket", container_name);
 
         // Check if container already exists
