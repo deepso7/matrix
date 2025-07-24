@@ -125,6 +125,8 @@ impl ChService {
                     .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
             }
 
+            info!("sleeping");
+
             thread::sleep(Duration::from_millis(200));
 
             let boot_call = unix_socket_api_request(&socket_path, "PUT", "/api/v1/vm.boot", None);
