@@ -16,6 +16,11 @@ log_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
+if [[ "$EUID" -nq 0 ]]; then
+  log_error "Plese run this file with sudo"
+fi
+
+
 # Get architecture
 ARCH="$(uname -m)"
 
@@ -39,6 +44,8 @@ then
 else
   wget ${release_url}/download/${latest}/cloud-hypervisor-static-${ARCH}
 fi
+
+sudo setcap cap_net_admin+ep ./cloud-hypervisor
 
 log_info "Downloading ubuntu img..."
 

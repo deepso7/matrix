@@ -9,8 +9,8 @@ pub fn create_container() -> Response {
     match SERVICE.create_container(ContainerConfig {
         vcpu_count: 1,
         mem_size_mib: 512,
-        kernel_image_path: String::from("./vmlinux-6.1.128"),
-        rootfs_path: String::from("./ubuntu-24.04.ext4"),
+        kernel_image_path: String::from("./hypervisor-fw"),
+        rootfs_path: String::from("./focal-server-cloudimg-amd64.raw"),
         boot_args: Some(String::from("console=ttyS0 reboot=k panic=1 pci=off")),
     }) {
         Ok(container_id) => Response::json(&serde_json::json!({

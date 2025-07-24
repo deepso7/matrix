@@ -86,10 +86,14 @@ impl ChService {
                     ..Default::default()
                 }),
                 payload: models::PayloadConfig {
-                    kernel: Some(String::from("")), // TODO: add valid path
+                    kernel: Some(config.kernel_image_path), // TODO: add valid path
                     cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
                     ..Default::default()
                 },
+                disks: Some(vec![models::DiskConfig {
+                    path: Some(config.rootfs_path),
+                    ..Default::default()
+                }]),
                 net: Some(vec![models::NetConfig {
                     ip: Some(network_config.guest_ip.to_string()),
                     mac: Some(network_config.mac_address),
