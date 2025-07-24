@@ -150,6 +150,8 @@ impl ChService {
         let container_info =
             unix_socket_api_request(&container.info.socket_path, "GET", "/api/v1/vm.info", None);
 
+        info!("info unix call, {:#?}", container_info);
+
         Ok(container.info.clone())
     }
 
