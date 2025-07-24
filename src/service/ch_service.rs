@@ -104,11 +104,10 @@ impl ChService {
                     mask: Some("255.255.255.252".to_string()),
                     ..Default::default()
                 }]),
-                memory: Some(models::MemoryConfig {
-                    size: config.mem_size_mib,
-                    ..Default::default()
-                }),
-
+                // memory: Some(models::MemoryConfig {
+                //     size: config.mem_size_mib,
+                //     ..Default::default()
+                // }),
                 ..Default::default()
             };
 
