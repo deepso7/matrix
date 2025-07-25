@@ -93,6 +93,7 @@ impl TapManager {
         let mut config = Configuration::default();
         config
             .tun_name(tap_name.to_string())
+            .layer(tun::Layer::L2)
             .address(host_ip)
             .netmask(Ipv4Addr::new(255, 255, 255, 252)) // /30
             .up();
