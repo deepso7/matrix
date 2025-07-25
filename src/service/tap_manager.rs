@@ -4,7 +4,6 @@ use std::{
     net::Ipv4Addr,
     sync::{Arc, Mutex},
 };
-use tun::{Configuration, Device};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VmNetworkConfig {
@@ -20,7 +19,6 @@ pub struct TapDevice {
     host_ip: Ipv4Addr,
     guest_ip: Ipv4Addr,
     netmask: Ipv4Addr,
-    device: Option<Device>,
     vm_id: Option<String>,
 }
 
@@ -89,23 +87,11 @@ impl TapManager {
         // Allocate IPs
         let (host_ip, guest_ip) = self.ip_pool.lock().unwrap().allocate_pair(vm_id)?;
 
-        // Create TAP device
-        // let mut config = Configuration::default();
-        // config
-        //     .tun_name(tap_name.to_string())
-        //     .layer(tun::Layer::L2)
-        //     .address(host_ip)
-        //     .netmask(Ipv4Addr::new(255, 255, 255, 252)) // /30
-        //     .up();
-
-        // let device = tun::create(&config)?;
-
         let tap_device = TapDevice {
             name: tap_name.to_string(),
             host_ip,
             guest_ip,
             netmask: Ipv4Addr::new(255, 255, 255, 252),
-            device: None,
             vm_id: Some(vm_id.to_string()),
         };
 
