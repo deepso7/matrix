@@ -1,21 +1,45 @@
-{
-  "id": "ch-DcsmU3",
-  "status": {
-    "Error": "API request failed: API request failed with status HTTP/1.1 500 \r\n, PATH: /api/v1/vm.boot, BODY: [\"Error from API\",\"The VM could not boot\",\"Error from device manager\",\"Cannot create virtio-net device\",\"Failed to open taps\",\"Open tap device failed\",\"Unable to configure tap interface\",\"Invalid argument (os error 22)\"]"
+[
+  {
+    "id": "ch-DcsmU3",
+    "status": {
+      "Error": "API request failed: API request failed with status HTTP/1.1 500 \r\n, PATH: /api/v1/vm.boot, BODY: [\"Error from API\",\"The VM could not boot\",\"Error from device manager\",\"Cannot create virtio-net device\",\"Failed to open taps\",\"Open tap device failed\",\"Unable to configure tap interface\",\"Invalid argument (os error 22)\"]"
+    },
+    "socket_path": "/tmp/ch-DcsmU3.socket",
+    "config": {
+      "vcpu_count": 1,
+      "mem_size_mib": 1024,
+      "kernel_image_path": "./hypervisor-fw",
+      "rootfs_path": "./focal-server-cloudimg-amd64.raw",
+      "boot_args": "console=ttyS0 reboot=k panic=1 pci=off"
+    },
+    "network_config": {
+      "vm_id": "ch-DcsmU3",
+      "tap_name": "tap-ch-DcsmU3",
+      "host_ip": "172.16.0.1",
+      "guest_ip": "172.16.0.2",
+      "mac_address": "52:54:00:00:03:07"
+    }
   },
-  "socket_path": "/tmp/ch-DcsmU3.socket",
-  "config": {
-    "vcpu_count": 1,
-    "mem_size_mib": 1024,
-    "kernel_image_path": "./hypervisor-fw",
-    "rootfs_path": "./focal-server-cloudimg-amd64.raw",
-    "boot_args": "console=ttyS0 reboot=k panic=1 pci=off"
-  },
-  "network_config": {
-    "vm_id": "ch-DcsmU3",
-    "tap_name": "tap-ch-DcsmU3",
-    "host_ip": "172.16.0.1",
-    "guest_ip": "172.16.0.2",
-    "mac_address": "52:54:00:00:03:07"
+
+  {
+    "id": "ch-CYBRZK",
+    "status": {
+      "Error": "API request failed: API request failed with status HTTP/1.1 500 \r\n, PATH: /api/v1/vm.boot, BODY: [\"Error from API\",\"The VM could not boot\",\"Error from device manager\",\"Cannot create virtio-net device\",\"Failed to open taps\",\"Open tap device failed\",\"Unable to configure tap interface\",\"Resource busy (os error 16)\"]"
+    },
+    "socket_path": "/tmp/ch-CYBRZK.socket",
+    "config": {
+      "vcpu_count": 1,
+      "mem_size_mib": 1024,
+      "kernel_image_path": "./hypervisor-fw",
+      "rootfs_path": "./focal-server-cloudimg-amd64.raw",
+      "boot_args": "console=ttyS0 reboot=k panic=1 pci=off"
+    },
+    "network_config": {
+      "vm_id": "ch-CYBRZK",
+      "tap_name": "tap-ch-CYBRZK",
+      "host_ip": "172.16.0.1",
+      "guest_ip": "172.16.0.2",
+      "mac_address": "52:54:00:00:02:cd"
+    }
   }
-}
+]
