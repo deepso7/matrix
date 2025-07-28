@@ -102,7 +102,7 @@ impl ChService {
                 }),
                 payload: models::PayloadConfig {
                     kernel: Some(config.kernel_image_path),
-                    // cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
+                    cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
                     ..Default::default()
                 },
                 disks: Some(vec![
@@ -122,10 +122,20 @@ impl ChService {
                     mask: Some("255.255.255.252".to_string()),
                     ..Default::default()
                 }]),
-                // memory: Some(models::MemoryConfig {
-                //     size: config.mem_size_mib,
-                //     ..Default::default()
-                // }),
+                memory: Some(models::MemoryConfig {
+                    size: config.mem_size_mib * 1024 * 1024,
+                    ..Default::default()
+                }),
+                serial: Some(models::ConsoleConfig {
+                    file: Some(format!("/tmp/{}-serial.log", container_name)),
+                    mode: models::console_config::Mode::File,
+                    ..Default::default()
+                }),
+                console: Some(models::ConsoleConfig {
+                    file: Some(format!("/tmp/{}-console.log", container_name)),
+                    mode: models::console_config::Mode::File,
+                    ..Default::default()
+                }),
                 ..Default::default()
             };
 
@@ -293,12 +303,11 @@ impl ChService {
 
         write!(
             user_file,
-            "#cloud-config
+            r#"#cloud-config
 users:
   - name: root
     lock_passwd: false
-    # Password hash for 'mypassword123' - replace with your own
-    passwd: $6$rounds=4096$saltsalt$3xkE9.Qj8QP7ZQvN2QHd5NQkYtB1ZvX2sQ4pR7mF8nK6nL4oP9wS5tU2vW8xY1zA3bC7dE5fG9hI0jK2lM3nO1
+    plain_text_passwd: '{}'
 
 # Enable password authentication for SSH
 ssh_pwauth: true
@@ -309,12 +318,20 @@ write_files:
     content: |
       PasswordAuthentication yes
       PermitRootLogin yes
+      PubkeyAuthentication yes
+      PermitEmptyPasswords no
     permissions: '0644'
 
-# Restart SSH service to apply changes
+# Ensure SSH service is enabled and restarted
 runcmd:
+  - systemctl enable ssh
+  - systemctl restart ssh
   - systemctl restart sshd
-",
+
+# Debug: Check SSH status
+final_message: "SSH should be ready. Check with: systemctl status ssh"
+"#,
+            root_password
         )
         .map_err(|e| Error::ProcessError(format!("Failed to write user-data: {}", e)))?;
 
