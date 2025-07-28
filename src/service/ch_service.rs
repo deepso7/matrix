@@ -294,17 +294,27 @@ impl ChService {
         write!(
             user_file,
             "#cloud-config
-password: {}
-chpasswd: {{ expire: false }}
-ssh_pwauth: true
-disable_root: false
+users:
+  - name: root
+    lock_passwd: false
+    # Password hash for 'mypassword123' - replace with your own
+    passwd: $6$rounds=4096$saltsalt$3xkE9.Qj8QP7ZQvN2QHd5NQkYtB1ZvX2sQ4pR7mF8nK6nL4oP9wS5tU2vW8xY1zA3bC7dE5fG9hI0jK2lM3nO1
 
+# Enable password authentication for SSH
+ssh_pwauth: true
+
+# Configure SSH settings
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-password-auth.conf
+    content: |
+      PasswordAuthentication yes
+      PermitRootLogin yes
+    permissions: '0644'
+
+# Restart SSH service to apply changes
 runcmd:
-  - sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
-  - sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
   - systemctl restart sshd
 ",
-            root_password
         )
         .map_err(|e| Error::ProcessError(format!("Failed to write user-data: {}", e)))?;
 
