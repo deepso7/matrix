@@ -315,7 +315,10 @@ chpasswd:
 # Allow root login with password
 ssh_pwauth: true
 
+# CRITICAL: Explicitly permit root login with a password.
+# This is insecure and not recommended for production.
 runcmd:
+  - [ sed, -i, 's/^#?PermitRootLogin.*/PermitRootLogin yes/g', /etc/ssh/sshd_config ]
   - [ systemctl, restart, sshd ]
 "#,
             root_password
