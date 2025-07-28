@@ -82,7 +82,7 @@ impl ChService {
         let name = container_name.clone();
 
         thread::spawn(move || {
-            let iso_path_res = service.create_cloud_init_iso(&container_name, &container_name);
+            let iso_path_res = service.create_cloud_init_iso(&container_name, "123");
 
             let iso_path = match iso_path_res {
                 Ok(path) => path,
@@ -293,8 +293,7 @@ impl ChService {
 
         write!(
             user_file,
-            "
-        #cloud-config
+            "#cloud-config
         users:
           - name: root
             plain_text_passwd: {}
