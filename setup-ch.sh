@@ -65,3 +65,5 @@ release_url="https://github.com/cloud-hypervisor/rust-hypervisor-firmware/releas
 latest=$(basename $(curl -fsSLI -o /dev/null -w %{url_effective} ${release_url}/latest))
 wget ${release_url}/download/${latest}/hypervisor-fw
 
+log_info "Downloading mcopy and mkdosfs..."
+sudo apt install mtools dosfstools -y

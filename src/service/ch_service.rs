@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
-    fs,
-    io::{BufRead, BufReader},
+    fs::{self, File},
+    io::{BufRead, BufReader, Write},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
     thread,
@@ -82,6 +82,18 @@ impl ChService {
         let name = container_name.clone();
 
         thread::spawn(move || {
+            let iso_path_res = service.create_cloud_init_iso(&container_name, &container_name);
+
+            let iso_path = match iso_path_res {
+                Ok(path) => path,
+                Err(e) => {
+                    return service.set_container_status(
+                        &container_name,
+                        ContainerStatus::Error(e.to_string()),
+                    );
+                }
+            };
+
             let create_payload = models::VmConfig {
                 cpus: Some(models::CpusConfig {
                     boot_vcpus: config.vcpu_count,
@@ -89,14 +101,20 @@ impl ChService {
                     ..Default::default()
                 }),
                 payload: models::PayloadConfig {
-                    kernel: Some(config.kernel_image_path), // TODO: add valid path
+                    kernel: Some(config.kernel_image_path),
                     cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
                     ..Default::default()
                 },
-                disks: Some(vec![models::DiskConfig {
-                    path: Some(config.rootfs_path),
-                    ..Default::default()
-                }]),
+                disks: Some(vec![
+                    models::DiskConfig {
+                        path: Some(config.rootfs_path),
+                        ..Default::default()
+                    },
+                    models::DiskConfig {
+                        path: Some(iso_path),
+                        ..Default::default()
+                    },
+                ]),
                 net: Some(vec![models::NetConfig {
                     ip: Some(network_config.guest_ip.to_string()),
                     mac: Some(network_config.mac_address),
@@ -120,8 +138,12 @@ impl ChService {
 
             match create_call {
                 Ok(_) => service.set_container_status(&container_name, ContainerStatus::Booting),
-                Err(e) => service
-                    .set_container_status(&container_name, ContainerStatus::Error(e.to_string())),
+                Err(e) => {
+                    return service.set_container_status(
+                        &container_name,
+                        ContainerStatus::Error(e.to_string()),
+                    );
+                }
             }
 
             thread::sleep(Duration::from_millis(200));
@@ -243,5 +265,72 @@ impl ChService {
         if let Some(container) = containers.get_mut(container_name) {
             container.info.status = status;
         }
+    }
+
+    fn create_cloud_init_iso(&self, container_name: &str, root_password: &str) -> Result<String> {
+        let cloud_init_dir = format!("/tmp/{}-cloud-init", container_name);
+
+        fs::create_dir_all(&cloud_init_dir)
+            .map_err(|e| Error::ProcessError(format!("Failed to create cloud-init dir: {}", e)))?;
+
+        let meta_data_path = format!("{}/meta-data", cloud_init_dir);
+        let mut meta_file = File::create(&meta_data_path)
+            .map_err(|e| Error::ProcessError(format!("Failed to create meta-data: {}", e)))?;
+
+        write!(
+            meta_file,
+            "instance-id: {}\nlocal-hostname: {}",
+            container_name, container_name
+        )
+        .map_err(|e| Error::ProcessError(format!("Failed to write meta-data: {}", e)))?;
+
+        let user_data_path = format!("{}/user-data", cloud_init_dir);
+        let mut user_file = File::create(&user_data_path)
+            .map_err(|e| Error::ProcessError(format!("Failed to create user-data: {}", e)))?;
+
+        write!(
+            user_file,
+            "#cloud-config\nchpasswd:\n  list: |\n    root:{}\n  expire: false\n\nssh_pwauth: true\ndisable_root: false",
+            root_password
+        )
+        .map_err(|e| Error::ProcessError(format!("Failed to write user-data: {}", e)))?;
+
+        let iso_path = format!("/tmp/{}-cloud-init.iso", container_name);
+
+        let mkdosfs_output = Command::new("mkdosfs")
+            .args(&["-n", "CIDATA", "-C", &iso_path, "8192"])
+            .output()
+            .map_err(|e| Error::ProcessError(format!("Failed to create cloud-init fs: {}", e)))?;
+
+        if !mkdosfs_output.status.success() {
+            return Err(Error::ProcessError(format!(
+                "mkdosfs failed: {}",
+                String::from_utf8_lossy(&mkdosfs_output.stderr)
+            )));
+        }
+
+        let mcopy_output = Command::new("mcopy")
+            .args(&[
+                "-oi",
+                &iso_path,
+                "-s",
+                &meta_data_path,
+                &user_data_path,
+                "::",
+            ])
+            .output()
+            .map_err(|e| Error::ProcessError(format!("Failed to run mcopy cmd: {}", e)))?;
+
+        if !mcopy_output.status.success() {
+            return Err(Error::ProcessError(format!(
+                "mcopy failed: {}",
+                String::from_utf8_lossy(&mcopy_output.stderr)
+            )));
+        }
+
+        // Clean up temporary files
+        let _ = fs::remove_dir_all(&cloud_init_dir);
+
+        Ok(iso_path)
     }
 }
