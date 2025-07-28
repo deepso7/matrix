@@ -198,6 +198,9 @@ impl ChService {
             // Clean up socket
             let _ = fs::remove_file(&container.info.socket_path);
 
+            let cloud_init_iso = format!("/tmp/{}-cloud-init.iso", container_id);
+            let _ = fs::remove_file(&cloud_init_iso);
+
             container.info.status = ContainerStatus::Stopped;
             Ok(())
         } else {
