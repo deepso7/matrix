@@ -102,7 +102,7 @@ impl ChService {
                 }),
                 payload: models::PayloadConfig {
                     kernel: Some(config.kernel_image_path),
-                    cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
+                    // cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
                     ..Default::default()
                 },
                 disks: Some(vec![
