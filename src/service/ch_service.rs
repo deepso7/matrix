@@ -294,16 +294,17 @@ impl ChService {
         write!(
             user_file,
             "#cloud-config
-users:
-  - name: cloud
-    passwd: $6$7125787751a8d18a$sHwGySomUA1PawiNFWVCKYQN.Ec.Wzz0JtPPL1MvzFrkwmop2dq7.4CYf03A5oemPQ4pOFCCrtCelvFBEle/K.
-    sudo: ALL=(ALL) NOPASSWD:ALL
-    lock_passwd: False
-    inactive: False
-    shell: /bin/bash
+password: {}
+chpasswd: {{ expire: false }}
+ssh_pwauth: true
+disable_root: false
 
-ssh_pwauth: True
+runcmd:
+  - sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
+  - sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+  - systemctl restart sshd
 ",
+            root_password
         )
         .map_err(|e| Error::ProcessError(format!("Failed to write user-data: {}", e)))?;
 
