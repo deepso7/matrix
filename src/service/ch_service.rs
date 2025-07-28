@@ -293,8 +293,25 @@ impl ChService {
 
         write!(
             user_file,
-            "#cloud-config\nchpasswd:\n  list: |\n    root:{}\n  expire: false\n\nssh_pwauth: true\ndisable_root: false",
-            root_password
+            "
+        #cloud-config
+        users:
+          - name: root
+            plain_text_passwd: {}
+            lock_passwd: false
+            sudo: ALL=(ALL) NOPASSWD:ALL
+
+        chpasswd:
+          list: |
+            root:{}
+          expire: false
+
+        ssh_pwauth: true
+        disable_root: false
+
+        final_message: \"Cloud-init setup complete. SSH should be ready.\"
+        ",
+            root_password, root_password
         )
         .map_err(|e| Error::ProcessError(format!("Failed to write user-data: {}", e)))?;
 
