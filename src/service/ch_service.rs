@@ -102,7 +102,9 @@ impl ChService {
                 }),
                 payload: models::PayloadConfig {
                     kernel: Some(config.kernel_image_path),
-                    cmdline: Some(String::from("console=ttyS0 console=hvc0 root=/dev/vda1 rw")),
+                    cmdline: Some(String::from(
+                        "console=ttyS0 console=hvc0 root=/dev/vda1 rw ds=nocloud;s=/dev/vdb",
+                    )),
                     ..Default::default()
                 },
                 disks: Some(vec![
@@ -304,32 +306,17 @@ impl ChService {
         write!(
             user_file,
             r#"#cloud-config
-users:
-  - name: root
-    lock_passwd: false
-    plain_text_passwd: '{}'
+# Set the root password
+chpasswd:
+  list: |
+    root:{}
+  expire: False
 
-# Enable password authentication for SSH
+# Allow root login with password
 ssh_pwauth: true
 
-# Configure SSH settings
-write_files:
-  - path: /etc/ssh/sshd_config.d/99-password-auth.conf
-    content: |
-      PasswordAuthentication yes
-      PermitRootLogin yes
-      PubkeyAuthentication yes
-      PermitEmptyPasswords no
-    permissions: '0644'
-
-# Ensure SSH service is enabled and restarted
 runcmd:
-  - systemctl enable ssh
-  - systemctl restart ssh
-  - systemctl restart sshd
-
-# Debug: Check SSH status
-final_message: "SSH should be ready. Check with: systemctl status ssh"
+  - [ systemctl, restart, sshd ]
 "#,
             root_password
         )
@@ -337,34 +324,21 @@ final_message: "SSH should be ready. Check with: systemctl status ssh"
 
         let iso_path = format!("/tmp/{}-cloud-init.iso", container_name);
 
-        let mkdosfs_output = Command::new("mkdosfs")
-            .args(&["-n", "CIDATA", "-C", &iso_path, "8192"])
+        let output = Command::new("genisoimage")
+            .arg("-output")
+            .arg(&iso_path)
+            .arg("-volid")
+            .arg("CIDATA") // This volume ID is critical for cloud-init
+            .arg("-joliet")
+            .arg("-rock")
+            .arg(&cloud_init_dir)
             .output()
-            .map_err(|e| Error::ProcessError(format!("Failed to create cloud-init fs: {}", e)))?;
+            .map_err(|e| Error::ProcessError(format!("Failed to run genisoimage: {}", e)))?;
 
-        if !mkdosfs_output.status.success() {
+        if !output.status.success() {
             return Err(Error::ProcessError(format!(
-                "mkdosfs failed: {}",
-                String::from_utf8_lossy(&mkdosfs_output.stderr)
-            )));
-        }
-
-        let mcopy_output = Command::new("mcopy")
-            .args(&[
-                "-oi",
-                &iso_path,
-                "-s",
-                &meta_data_path,
-                &user_data_path,
-                "::",
-            ])
-            .output()
-            .map_err(|e| Error::ProcessError(format!("Failed to run mcopy cmd: {}", e)))?;
-
-        if !mcopy_output.status.success() {
-            return Err(Error::ProcessError(format!(
-                "mcopy failed: {}",
-                String::from_utf8_lossy(&mcopy_output.stderr)
+                "genisoimage failed: {}",
+                String::from_utf8_lossy(&output.stderr)
             )));
         }
 
