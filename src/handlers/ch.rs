@@ -1,16 +1,16 @@
 use once_cell::sync::Lazy;
 use rouille::Response;
 
-use crate::container_manager::{ContainerConfig, ContainerManager};
+use crate::service::{ContainerConfig, ch_service::ChService};
 
-static MANAGER: Lazy<ContainerManager> = Lazy::new(|| ContainerManager::new());
+static SERVICE: Lazy<ChService> = Lazy::new(|| ChService::new());
 
 pub fn create_container() -> Response {
-    match MANAGER.create_container(ContainerConfig {
+    match SERVICE.create_container(ContainerConfig {
         vcpu_count: 1,
-        mem_size_mib: 512,
-        kernel_image_path: String::from("./vmlinux-6.1.128"),
-        rootfs_path: String::from("./ubuntu-24.04.ext4"),
+        mem_size_mib: 1024,
+        kernel_image_path: String::from("./hypervisor-fw"),
+        rootfs_path: String::from("./focal-server-cloudimg-amd64.raw"),
         boot_args: Some(String::from("console=ttyS0 reboot=k panic=1 pci=off")),
     }) {
         Ok(container_id) => Response::json(&serde_json::json!({
@@ -26,7 +26,7 @@ pub fn create_container() -> Response {
 }
 
 pub fn list_containers() -> Response {
-    let containers = MANAGER.list_containers();
+    let containers = SERVICE.list_containers();
 
     Response::json(&serde_json::json!({
         "containers": containers
@@ -34,7 +34,7 @@ pub fn list_containers() -> Response {
 }
 
 pub fn get_container(container_id: &str) -> Response {
-    match MANAGER.get_container(container_id) {
+    match SERVICE.get_container(container_id) {
         Ok(container) => Response::json(&container),
         Err(e) => Response::json(&serde_json::json!({
             "error": e.to_string()
@@ -44,7 +44,7 @@ pub fn get_container(container_id: &str) -> Response {
 }
 
 pub fn stop_container(container_id: &str) -> Response {
-    match MANAGER.stop_container(container_id) {
+    match SERVICE.stop_container(container_id) {
         Ok(()) => Response::json(&serde_json::json!({
             "message": "Container stopped successfully"
         })),
@@ -56,7 +56,7 @@ pub fn stop_container(container_id: &str) -> Response {
 }
 
 pub fn restart_container(container_id: &str) -> Response {
-    match MANAGER.restart_container(container_id) {
+    match SERVICE.restart_container(container_id) {
         Ok(()) => Response::json(&serde_json::json!({
             "message": "Container restarted successfully"
         })),

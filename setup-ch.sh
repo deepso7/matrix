@@ -16,6 +16,12 @@ log_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
+if [ "$EUID" != 0 ]; then
+  log_error "Plese run this file with sudo"
+  exit 1
+fi
+
+
 # Get architecture
 ARCH="$(uname -m)"
 
@@ -36,9 +42,14 @@ latest=$(basename $(curl -fsSLI -o /dev/null -w %{url_effective} ${release_url}/
 if [ $ARCH = "x86_64" ]
 then
   wget ${release_url}/download/${latest}/cloud-hypervisor-static
+  mv cloud-hypervisor-static cloud-hypervisor
 else
   wget ${release_url}/download/${latest}/cloud-hypervisor-static-${ARCH}
+  mv cloud-hypervisor-static-${ARCH} cloud-hypervisor
 fi
+
+chmod +x ./cloud-hypervisor
+sudo setcap cap_net_admin+ep ./cloud-hypervisor
 
 log_info "Downloading ubuntu img..."
 
@@ -54,3 +65,5 @@ release_url="https://github.com/cloud-hypervisor/rust-hypervisor-firmware/releas
 latest=$(basename $(curl -fsSLI -o /dev/null -w %{url_effective} ${release_url}/latest))
 wget ${release_url}/download/${latest}/hypervisor-fw
 
+log_info "Downloading mcopy and mkdosfs..."
+sudo apt install mtools dosfstools -y
